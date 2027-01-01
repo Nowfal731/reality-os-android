@@ -1,0 +1,65 @@
+name: Build REALITY OS Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install Capacitor dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Add Android platform and sync frontend assets
+        run: |
+          rm -rf android
+          npx cap add android
+          npx cap sync android
+
+      - name: Inject Android CAMERA permission safely
+        run: |
+          python3 - << 'PY'
+          from pathlib import Path
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          text = manifest.read_text(encoding="utf-8")
+          cam_perm = '<uses-permission android:name="android.permission.CAMERA" />'
+          cam_feat = '<uses-feature android:name="android.hardware.camera" android:required="false" />'
+          if cam_perm not in text:
+              target = '<uses-permission android:name="android.permission.INTERNET" />'
+              if target in text:
+                  text = text.replace(target, f"{target}\n    {cam_perm}\n    {cam_feat}", 1)
+              else:
+                  text = text.replace("</manifest>", f"    {cam_perm}\n    {cam_feat}\n</manifest>", 1)
+              manifest.write_text(text, encoding="utf-8")
+          print("Manifest updated successfully.")
+          PY
+
+      - name: Build Debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Upload REALITY OS APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: REALITY-OS-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30

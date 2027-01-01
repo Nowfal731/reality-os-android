@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#060b14" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>REALITY OS — Full-Stack Spatial Intelligence HUD</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-80 z-50 hidden">
+    <div class="hud-panel rounded-xl px-4 py-3 border-l-4 border-cyan-400 flex items-center justify-between gap-3">
+      <span id="toast-msg" class="text-xs sm:text-sm text-slate-100 font-medium"></span>
+      <button id="toast-close" type="button" class="text-slate-400 hover:text-white text-xs font-mono-hud px-2 py-1">ESC</button>
+    </div>
+  </div>
+
+  <!-- Backend Server Settings Modal -->
+  <div id="server-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="hud-panel rounded-2xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-mono-hud font-bold text-cyan-300">FASTAPI BACKEND CONNECTION</h3>
+        <button id="btn-close-server-modal" type="button" class="text-slate-400 hover:text-white text-xs font-mono-hud">CLOSE</button>
+      </div>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        When opened from your FastAPI server or Render URL, leave blank to connect automatically. When running inside the Android APK, enter your deployed server URL (e.g. <code class="text-cyan-300">https://your-app.onrender.com</code>).
+      </p>
+      <div class="space-y-2">
+        <label for="backend-url-input" class="block text-[11px] font-mono-hud text-slate-400">API BASE URL</label>
+        <input id="backend-url-input" type="url" placeholder="https://reality-os.onrender.com" class="w-full min-h-[42px] px-3 py-2 rounded-lg bg-[#060b14] border border-[#1c314e] text-xs font-mono-hud text-slate-100 focus:outline-none focus:border-cyan-400" />
+      </div>
+      <div class="flex justify-end gap-2">
+        <button id="btn-clear-backend-url" type="button" class="px-3 py-2 rounded-lg text-xs font-mono-hud bg-slate-800 text-slate-300 border border-slate-700">Auto / Same Origin</button>
+        <button id="btn-save-backend-url" type="button" class="px-4 py-2 rounded-lg text-xs font-mono-hud font-bold bg-cyan-500 text-slate-950">Save & Connect</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-[#060b14]/95 backdrop-blur-md border-b border-[#1c314e]">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-cyan-500/15 border border-cyan-400/40 flex items-center justify-center">
+          <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-bold tracking-wider text-cyan-300 font-mono-hud">REALITY OS</h1>
+            <span class="hidden sm:inline-block text-[11px] text-slate-400 font-mono-hud">// FULL-STACK SPATIAL INTELLIGENCE</span>
+          </div>
+          <p class="text-[11px] text-slate-400 sm:hidden">FastAPI + SQLite + Mobile HUD</p>
+        </div>
+      </div>
+
+      <!-- Status Pills -->
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+        <span id="pill-engine" class="px-2 py-1 rounded-md text-[10px] sm:text-xs font-mono-hud bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+          ENGINE: <span id="hdr-fps">15.0</span> FPS
+        </span>
+        <button id="btn-backend-pill" type="button" class="px-2 py-1 rounded-md text-[10px] sm:text-xs font-mono-hud bg-cyan-500/10 text-cyan-300 border border-cyan-500/30 hover:border-cyan-400 transition">
+          DB: CHECKING...
+        </button>
+        <span id="pill-source" class="px-2 py-1 rounded-md text-[10px] sm:text-xs font-mono-hud bg-slate-800 text-slate-300 border border-slate-700">
+          SIMULATOR
+        </span>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 pb-2 flex items-center gap-1.5 overflow-x-auto">
+      <button type="button" data-tab="dashboard" class="tab-btn px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-colors bg-cyan-500/20 text-cyan-300 border border-cyan-400/50">
+        1. Spatial Dashboard
+      </button>
+      <button type="button" data-tab="memory" class="tab-btn px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-colors bg-slate-900/80 text-slate-400 border border-slate-800 hover:text-slate-200">
+        2. SQLite Memory DB
+      </button>
+      <button type="button" data-tab="fullhud" class="tab-btn px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-colors bg-slate-900/80 text-slate-400 border border-slate-800 hover:text-slate-200">
+        3. Full-Frame HUD
+      </button>
+      <button type="button" data-tab="logs" class="tab-btn px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-colors bg-slate-900/80 text-slate-400 border border-slate-800 hover:text-slate-200">
+        4. Execution Log
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-4 space-y-4">
+
+    <!-- Source & Mode Control Bar -->
+    <section class="hud-panel rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-mode-sim" type="button" class="min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold font-mono-hud bg-cyan-500 text-slate-950 transition">
+          Room Simulator
+        </button>
+        <button id="btn-mode-cam" type="button" class="min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold font-mono-hud bg-slate-800 text-slate-200 border border-slate-700 hover:border-cyan-400/50 transition">
+          Live Camera
+        </button>
+        <label class="min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold font-mono-hud bg-slate-800 text-slate-200 border border-slate-700 hover:border-cyan-400/50 transition cursor-pointer inline-flex items-center gap-1.5">
+          <span>Upload Media</span>
+          <input id="file-upload" type="file" accept="video/*,image/*" class="hidden" />
+        </label>
+        <button id="btn-run-benchmark" type="button" class="min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold font-mono-hud bg-indigo-500/20 text-indigo-300 border border-indigo-400/40 hover:bg-indigo-500/30 transition">
+          Run Backend 180F OpenCV
+        </button>
+      </div>
+
+      <!-- Simulator Playback Controls -->
+      <div id="sim-controls" class="flex flex-wrap items-center gap-2">
+        <button id="btn-play-pause" type="button" class="min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-mono-hud bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 transition">
+          Pause
+        </button>
+        <button id="btn-reset-sim" type="button" class="min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-mono-hud bg-slate-800 text-slate-300 border border-slate-700 hover:text-white transition">
+          Reset F0
+        </button>
+        <div class="flex items-center gap-2 bg-slate-900/90 px-2.5 py-1.5 rounded-lg border border-slate-800">
+          <span class="text-[11px] font-mono-hud text-slate-400">F<span id="lbl-frame">000</span>/180</span>
+          <input id="frame-slider" type="range" min="0" max="179" value="0" class="w-24 sm:w-32 accent-cyan-400" />
+        </div>
+      </div>
+
+      <!-- Camera Controls -->
+      <div id="cam-controls" class="hidden flex-wrap items-center gap-2">
+        <button id="btn-switch-cam" type="button" class="min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-mono-hud bg-slate-800 text-cyan-300 border border-cyan-500/40">
+          Flip Camera
+        </button>
+        <span id="ai-badge" class="text-[11px] font-mono-hud px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-300">
+          Detector: Initializing...
+        </span>
+      </div>
+    </section>
+
+    <!-- TAB 1: MAIN SPATIAL DASHBOARD -->
+    <section id="view-dashboard" class="space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+        <!-- Left Column: Live HUD Canvas + Zone Occupancy -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="hud-panel rounded-xl overflow-hidden hud-glow-cyan">
+            <div class="px-3.5 py-2.5 border-b border-[#1c314e] flex items-center justify-between gap-2 bg-[#08101d]">
+              <span class="text-[11px] sm:text-xs font-mono-hud text-cyan-300 font-semibold tracking-wide">
+                LIVE SPATIAL HUD // OBJECT DETECTION & TRACKING
+              </span>
+              <span id="hud-status-badge" class="text-[10px] sm:text-[11px] font-mono-hud px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+                ACTIVE TRACKING
+              </span>
+            </div>
+
+            <div class="relative w-full aspect-video bg-black overflow-hidden">
+              <video id="video-feed" playsinline muted class="hidden"></video>
+              <canvas id="hud-canvas" class="w-full h-full block touch-none"></canvas>
+              <div class="scanline-overlay absolute inset-0"></div>
+            </div>
+
+            <div id="sim-object-toggles" class="px-3 py-2.5 bg-[#070d18] border-t border-[#1c314e]">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-[11px] font-mono-hud text-slate-400">TAP ITEM TO TOGGLE OCCLUSION / DRAG ON ROOM:</span>
+                <span class="text-[10px] font-mono-hud text-amber-400">Phone auto-hides @ F126</span>
+              </div>
+              <div id="item-toggle-buttons" class="flex flex-wrap gap-1.5"></div>
+            </div>
+          </div>
+
+          <!-- Spatial Zone Occupancy -->
+          <div class="hud-panel rounded-xl p-3.5">
+            <h2 class="text-xs font-mono-hud font-semibold text-cyan-300 tracking-wider mb-2.5">
+              SPATIAL ZONE OCCUPANCY & PIPELINE STATUS
+            </h2>
+            <div id="zone-occupancy-list" class="space-y-1.5 text-xs font-mono-hud"></div>
+          </div>
+        </div>
+
+        <!-- Right Column: Natural-Language Query + KPIs + Object Table -->
+        <div class="lg:col-span-5 space-y-4">
+
+          <!-- Natural-Language Spatial Query -->
+          <div class="hud-panel rounded-xl p-3.5">
+            <div class="flex items-center justify-between mb-2">
+              <h2 class="text-xs font-mono-hud font-semibold text-cyan-300 tracking-wider">NATURAL-LANGUAGE SPATIAL QUERY</h2>
+              <span id="query-engine-badge" class="text-[10px] font-mono-hud text-emerald-400">SQLITE /api/query</span>
+            </div>
+            <form id="query-form" class="flex gap-2">
+              <input
+                id="query-input"
+                type="text"
+                placeholder="Where is my phone?"
+                value="Where is my phone?"
+                class="flex-1 min-h-[44px] px-3 py-2 rounded-lg bg-[#060b14] border border-[#1c314e] text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-400"
+              />
+              <button type="submit" class="min-h-[44px] px-4 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs font-mono-hud tracking-wider transition">
+                LOCATE
+              </button>
+            </form>
+
+            <div class="flex flex-wrap gap-1.5 mt-2.5">
+              <button type="button" class="quick-q px-2.5 py-1 rounded-md text-[11px] font-mono-hud bg-slate-800/90 text-slate-300 border border-slate-700 hover:border-cyan-400/60" data-q="Where is my phone?">Phone?</button>
+              <button type="button" class="quick-q px-2.5 py-1 rounded-md text-[11px] font-mono-hud bg-slate-800/90 text-slate-300 border border-slate-700 hover:border-cyan-400/60" data-q="Where are my keys?">Keys?</button>
+              <button type="button" class="quick-q px-2.5 py-1 rounded-md text-[11px] font-mono-hud bg-slate-800/90 text-slate-300 border border-slate-700 hover:border-cyan-400/60" data-q="Find my water bottle">Bottle?</button>
+              <button type="button" class="quick-q px-2.5 py-1 rounded-md text-[11px] font-mono-hud bg-slate-800/90 text-slate-300 border border-slate-700 hover:border-cyan-400/60" data-q="Where is my laptop?">Laptop?</button>
+              <button type="button" class="quick-q px-2.5 py-1 rounded-md text-[11px] font-mono-hud bg-slate-800/90 text-slate-300 border border-slate-700 hover:border-cyan-400/60" data-q="Where is my coffee mug?">Mug?</button>
+            </div>
+
+            <div id="query-result-box" class="mt-3 p-3 rounded-lg bg-[#060b14] border border-amber-500/40 hidden">
+              <div class="flex items-center justify-between text-[11px] font-mono-hud text-amber-400 mb-1">
+                <span id="qr-title">Query Result</span>
+                <span id="qr-latency">Latency: 0.42 ms</span>
+              </div>
+              <p id="qr-text" class="text-xs sm:text-sm text-slate-200 leading-relaxed"></p>
+            </div>
+          </div>
+
+          <!-- KPI Telemetry Cards -->
+          <div class="hud-panel rounded-xl p-3.5">
+            <div class="flex items-center justify-between mb-2.5">
+              <h2 class="text-xs font-mono-hud font-semibold text-cyan-300 tracking-wider">ACTIVE & LAST-SEEN TELEMETRY</h2>
+              <span id="kpi-entities-badge" class="text-[10px] font-mono-hud text-slate-400">6 TRACKED ENTITIES</span>
+            </div>
+            <div class="grid grid-cols-4 gap-2 text-center">
+              <div class="p-2.5 rounded-lg bg-[#060b14] border border-[#1c314e]">
+                <div class="text-[10px] font-mono-hud text-slate-400">TRACKED</div>
+                <div id="kpi-tracked" class="text-lg sm:text-xl font-bold font-mono-hud text-cyan-300 mt-0.5">6</div>
+              </div>
+              <div class="p-2.5 rounded-lg bg-[#060b14] border border-[#1c314e]">
+                <div class="text-[10px] font-mono-hud text-slate-400">ACTIVE</div>
+                <div id="kpi-active" class="text-lg sm:text-xl font-bold font-mono-hud text-emerald-400 mt-0.5">5</div>
+              </div>
+              <div class="p-2.5 rounded-lg bg-[#060b14] border border-[#1c314e]">
+                <div class="text-[10px] font-mono-hud text-slate-400">LAST-SEEN</div>
+                <div id="kpi-lastseen" class="text-lg sm:text-xl font-bold font-mono-hud text-amber-400 mt-0.5">1</div>
+              </div>
+              <div class="p-2.5 rounded-lg bg-[#060b14] border border-[#1c314e]">
+                <div class="text-[10px] font-mono-hud text-slate-400">ZONES</div>
+                <div id="kpi-zones" class="text-lg sm:text-xl font-bold font-mono-hud text-sky-300 mt-0.5">5</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Real-Time Object Table -->
+          <div class="hud-panel rounded-xl overflow-hidden">
+            <div class="px-3.5 py-2.5 border-b border-[#1c314e] flex items-center justify-between">
+              <h2 class="text-xs font-mono-hud font-semibold text-cyan-300 tracking-wider">TRACKED OBJECTS</h2>
+              <span class="text-[10px] font-mono-hud text-slate-400">TAP ROW TO LOCATE</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs font-mono-hud">
+                <thead>
+                  <tr class="bg-[#070e1b] text-slate-400 border-b border-[#1c314e]">
+                    <th class="py-2 px-2.5">TRACK</th>
+                    <th class="py-2 px-2.5">OBJECT</th>
+                    <th class="py-2 px-2.5">ZONE</th>
+                    <th class="py-2 px-2.5">COORDS</th>
+                    <th class="py-2 px-2.5">STATUS</th>
+                  </tr>
+                </thead>
+                <tbody id="objects-tbody" class="divide-y divide-[#15243b]"></tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: SQLITE MEMORY DB INSPECTOR -->
+    <section id="view-memory" class="hidden space-y-4">
+      <div class="hud-panel rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-mono-hud font-bold text-cyan-300">SQLITE SPATIAL MEMORY RECORDS INSPECTOR</h2>
+          <p class="text-xs text-slate-400">Live view of <code class="text-cyan-300">spatial_memory.db</code> (4 relational tables)</p>
+        </div>
+        <div class="flex gap-2">
+          <button id="btn-refresh-db" type="button" class="min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-mono-hud bg-slate-800 text-slate-200 border border-slate-700 hover:border-cyan-400">
+            Refresh
+          </button>
+          <button id="btn-export-db" type="button" class="min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-mono-hud bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 hover:bg-cyan-500/30">
+            Export JSON
+          </button>
+          <button id="btn-clear-db" type="button" class="min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-mono-hud bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25">
+            Reset DB
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="hud-panel rounded-xl overflow-hidden">
+          <div class="px-3.5 py-2.5 border-b border-[#1c314e] bg-[#08101d] flex justify-between items-center">
+            <span class="text-xs font-mono-hud text-cyan-300 font-semibold">TABLE: objects</span>
+            <span id="db-objects-count" class="text-[11px] font-mono-hud text-slate-400">0 rows</span>
+          </div>
+          <div class="overflow-x-auto max-h-80">
+            <table class="w-full text-left text-xs font-mono-hud">
+              <thead class="bg-[#070e1b] text-slate-400 sticky top-0">
+                <tr>
+                  <th class="p-2">track_id</th>
+                  <th class="p-2">label</th>
+                  <th class="p-2">zone</th>
+                  <th class="p-2">last_x,y</th>
+                  <th class="p-2">frame</th>
+                  <th class="p-2">status</th>
+                </tr>
+              </thead>
+              <tbody id="db-objects-body" class="divide-y divide-[#15243b]"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="hud-panel rounded-xl overflow-hidden">
+          <div class="px-3.5 py-2.5 border-b border-[#1c314e] bg-[#08101d] flex justify-between items-center">
+            <span class="text-xs font-mono-hud text-cyan-300 font-semibold">TABLE: detection_history</span>
+            <span id="db-history-count" class="text-[11px] font-mono-hud text-slate-400">0 rows</span>
+          </div>
+          <div class="overflow-x-auto max-h-80">
+            <table class="w-full text-left text-xs font-mono-hud">
+              <thead class="bg-[#070e1b] text-slate-400 sticky top-0">
+                <tr>
+                  <th class="p-2">frame</th>
+                  <th class="p-2">track_id</th>
+                  <th class="p-2">label</th>
+                  <th class="p-2">centroid</th>
+                  <th class="p-2">zone</th>
+                </tr>
+              </thead>
+              <tbody id="db-history-body" class="divide-y divide-[#15243b]"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="hud-panel rounded-xl overflow-hidden">
+          <div class="px-3.5 py-2.5 border-b border-[#1c314e] bg-[#08101d]">
+            <span class="text-xs font-mono-hud text-cyan-300 font-semibold">TABLE: spatial_zones</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs font-mono-hud">
+              <thead class="bg-[#070e1b] text-slate-400">
+                <tr>
+                  <th class="p-2">zone_id</th>
+                  <th class="p-2">zone_name</th>
+                  <th class="p-2">x_min..x_max</th>
+                  <th class="p-2">y_min..y_max</th>
+                </tr>
+              </thead>
+              <tbody id="db-zones-body" class="divide-y divide-[#15243b]"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="hud-panel rounded-xl overflow-hidden">
+          <div class="px-3.5 py-2.5 border-b border-[#1c314e] bg-[#08101d] flex justify-between items-center">
+            <span class="text-xs font-mono-hud text-cyan-300 font-semibold">TABLE: query_logs</span>
+            <span id="db-qlog-count" class="text-[11px] font-mono-hud text-slate-400">0 queries</span>
+          </div>
+          <div class="overflow-x-auto max-h-64">
+            <table class="w-full text-left text-xs font-mono-hud">
+              <thead class="bg-[#070e1b] text-slate-400 sticky top-0">
+                <tr>
+                  <th class="p-2">query_text</th>
+                  <th class="p-2">matched</th>
+                  <th class="p-2">latency_ms</th>
+                </tr>
+              </thead>
+              <tbody id="db-qlog-body" class="divide-y divide-[#15243b]"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: FULL-FRAME CAMERA OVERLAY -->
+    <section id="view-fullhud" class="hidden space-y-3">
+      <div class="hud-panel rounded-xl overflow-hidden hud-glow-cyan">
+        <div class="px-3.5 py-2.5 border-b border-[#1c314e] flex flex-wrap items-center justify-between gap-2 bg-[#08101d]">
+          <span class="text-xs font-mono-hud text-cyan-300 font-semibold">FUTURISTIC CAMERA OVERLAY // FULL-FRAME SPATIAL RETICLE</span>
+          <button id="btn-fullhud-locate-phone" type="button" class="px-3 py-1.5 rounded-lg text-xs font-mono-hud bg-amber-500/20 text-amber-300 border border-amber-500/40">
+            Highlight Last-Seen Phone
+          </button>
+        </div>
+        <div class="relative w-full aspect-video bg-black">
+          <canvas id="fullhud-canvas" class="w-full h-full block"></canvas>
+          <div class="scanline-overlay absolute inset-0"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: EXECUTION & TELEMETRY LOG -->
+    <section id="view-logs" class="hidden">
+      <div class="hud-panel rounded-xl overflow-hidden">
+        <div class="px-3.5 py-2.5 border-b border-[#1c314e] bg-[#08101d] flex items-center justify-between">
+          <span class="text-xs font-mono-hud text-cyan-300 font-semibold">APPLICATION EXECUTION & FASTAPI TELEMETRY</span>
+          <button id="btn-clear-logs" type="button" class="text-xs font-mono-hud text-slate-400 hover:text-white px-2 py-1">Clear Log</button>
+        </div>
+        <pre id="exec-log-pre" class="p-4 text-[11px] sm:text-xs font-mono-hud text-emerald-300 bg-[#04080f] h-[420px] overflow-y-auto whitespace-pre-wrap leading-relaxed"></pre>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
